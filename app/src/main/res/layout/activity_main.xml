@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="#0a0a1a"
+    android:padding="8dp">
+
+    <!-- LEFT COLUMN: SPEED -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="2"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="SPEED"
+            android:textColor="#7799aa"
+            android:textSize="12sp"
+            android:letterSpacing="0.2"/>
+
+        <TextView
+            android:id="@+id/textSpeed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0.0"
+            android:textColor="#ffffff"
+            android:textSize="150sp"
+            android:fontFamily="sans-serif-medium"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="knots"
+            android:textColor="#7799aa"
+            android:textSize="14sp"/>
+
+        <TextView
+            android:id="@+id/textSpeedKmh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0.0 km/h"
+            android:textColor="#aaccdd"
+            android:textSize="22sp"
+            android:layout_marginTop="4dp"/>
+
+    </LinearLayout>
+
+    <!-- VERTICAL DIVIDER -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="#1a3344"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"/>
+
+    <!-- MIDDLE COLUMN: HEADING + VMG -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1.5"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <!-- HEADING + COURSE SIDE BY SIDE -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <!-- HEADING -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="HEADING"
+                    android:textColor="#7799aa"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.2"/>
+
+                <TextView
+                    android:id="@+id/textHeading"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="---°"
+                    android:textColor="#ffffff"
+                    android:textSize="45sp"
+                    android:fontFamily="sans-serif-light"/>
+
+            </LinearLayout>
+
+            <!-- COURSE -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="COURSE"
+                    android:textColor="#7799aa"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.2"/>
+
+                <TextView
+                    android:id="@+id/textCourse"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="---°"
+                    android:textColor="#ffffff"
+                    android:textSize="45sp"
+                    android:fontFamily="sans-serif-light"/>
+
+                <TextView
+                    android:id="@+id/textCourseDelta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Δ --°"
+                    android:textColor="#aaccdd"
+                    android:textSize="13sp"/>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- VMG -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <!-- VMG display -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="VMG"
+                    android:textColor="#7799aa"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.2"/>
+
+                <TextView
+                    android:id="@+id/textVMG"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="-.-"
+                    android:textColor="#00ddaa"
+                    android:textSize="45sp"
+                    android:fontFamily="sans-serif-light"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="knots"
+                    android:textColor="#7799aa"
+                    android:textSize="12sp"/>
+
+                <TextView
+                    android:id="@+id/textMarkInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="No marks set"
+                    android:textColor="#556677"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:layout_marginTop="4dp"/>
+
+            </LinearLayout>
+
+            <!-- Mark buttons -->
+            <LinearLayout
+                android:layout_width="140dp"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginStart="8dp">
+
+                <Button
+                    android:id="@+id/btnToggleDirection"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:text="▲ To Windward"
+                    android:textSize="10sp"
+                    android:backgroundTint="#334455"
+                    android:textColor="#ffffff"
+                    android:layout_marginBottom="4dp"/>
+
+                <Button
+                    android:id="@+id/btnSetWindward"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:text="Set Windward Mark"
+                    android:textSize="10sp"
+                    android:backgroundTint="#1a3366"
+                    android:textColor="#aaccdd"
+                    android:layout_marginBottom="4dp"/>
+
+                <Button
+                    android:id="@+id/btnSetLeeward"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:text="Set Leeward Mark"
+                    android:textSize="10sp"
+                    android:backgroundTint="#1a3366"
+                    android:textColor="#aaccdd"
+                    android:layout_marginBottom="4dp"/>
+
+                <Button
+                    android:id="@+id/btnResetMark"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:text="Reset Mark GPS"
+                    android:textSize="10sp"
+                    android:backgroundTint="#332233"
+                    android:textColor="#cc8899"/>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- VERTICAL DIVIDER -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="#1a3344"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"/>
+
+    <!-- RIGHT COLUMN: RACE TIMER + BUTTONS -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="2"
+        android:orientation="horizontal">
+
+        <!-- Timer info -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/textTimerLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:text="START SEQUENCE"
+                android:textColor="#7799aa"
+                android:textSize="11sp"
+                android:letterSpacing="0.2"
+                android:gravity="center"/>
+
+            <TextView
+                android:id="@+id/textTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="3"
+                android:text="3:00"
+                android:textColor="#ffcc00"
+                android:textSize="80sp"
+                android:fontFamily="sans-serif-light"
+                android:gravity="center"/>
+
+            <TextView
+                android:id="@+id/textFlagNow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Class Flag will go up at 3"
+                android:textColor="#ff9944"
+                android:textSize="15sp"
+                android:gravity="center"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"/>
+
+            <TextView
+                android:id="@+id/textFlagNext"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#ffcc88"
+                android:textSize="15sp"
+                android:gravity="center"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:layout_marginBottom="8dp"/>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:gravity="center">
+
+                <Button
+                    android:id="@+id/btn3min"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:text="3 MIN"
+                    android:textSize="10sp"
+                    android:backgroundTint="#1a3366"
+                    android:textColor="#ffffff"
+                    android:layout_marginEnd="8dp"/>
+
+                <Button
+                    android:id="@+id/btn5min"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:text="5 MIN"
+                    android:textSize="10sp"
+                    android:backgroundTint="#222233"
+                    android:textColor="#aaaacc"/>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+
+        <!-- 4 tall buttons stacked full height -->
+        <LinearLayout
+            android:layout_width="90dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/btnStart3"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:text="Start @ 3"
+                android:textSize="18sp"
+                android:backgroundTint="#1a5533"
+                android:textColor="#ffffff"
+                android:layout_marginBottom="2dp"/>
+
+            <Button
+                android:id="@+id/btnStart2"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:text="Start @ 2"
+                android:textSize="18sp"
+                android:backgroundTint="#1a5533"
+                android:textColor="#ffffff"
+                android:layout_marginBottom="2dp"/>
+
+            <Button
+                android:id="@+id/btnStart1"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:text="Start @ 1"
+                android:textSize="18sp"
+                android:backgroundTint="#1a5533"
+                android:textColor="#ffffff"
+                android:layout_marginBottom="2dp"/>
+
+            <Button
+                android:id="@+id/btnReset"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:text="Reset"
+                android:textSize="16sp"
+                android:backgroundTint="#333344"
+                android:textColor="#ffffff"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>
