@@ -19,6 +19,13 @@ import androidx.core.content.ContextCompat
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+data class PresetMark(val name: String, val lat: Double, val lon: Double)
+
+val presetMarks = listOf(
+    PresetMark("Point Grey Bell Buoy Q62 Red", 49.288333, -123.265000),
+    PresetMark("QA Buoy Yellow", 49.276111, -123.321667),
+    PresetMark("Snake Island Buoy P2 Red", 49.208167, -123.885528)
+)
 class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener {
 
     // VMG
@@ -33,6 +40,8 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
     private var headingToWindward: Boolean = true  // true = sailing toward windward, false = leeward
     private lateinit var btnToggleDirection: Button
     private lateinit var btnResetMark: Button
+    private var previousDistanceToMark: Double? = null
+    private var lastGpsUpdateTime: Long = 0
 
     //sensor
     private lateinit var sensorManager: SensorManager
@@ -163,68 +172,66 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
 
         // Set windward mark
         btnSetWindward.setOnClickListener {
-            val location = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            if (location != null) {
-                if (windwardLat != null) {
-                    // Already set — confirm before overwriting
-                    androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("Update Windward Mark?")
-                        .setMessage("Windward mark is already set. Replace with current GPS position?")
-                        .setPositiveButton("Update") { _, _ ->
-                            windwardLat = location.latitude
-                            windwardLon = location.longitude
-                            headingToWindward = false // just rounded windward, now heading leeward
+            if (windwardLat != null) {
+                // Already set — confirm before showing options
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Update Windward Mark?")
+                    .setMessage("Windward mark is already set. How do you want to update it?")
+                    .setPositiveButton("Update") { _, _ ->
+                        showMarkSourceDialog(windwardLat) { lat, lon ->
+                            windwardLat = lat
+                            windwardLon = lon
+                            headingToWindward = false
                             updateDirectionButton()
                             btnSetWindward.backgroundTintList =
                                 ContextCompat.getColorStateList(this, android.R.color.holo_blue_dark)
                             updateMarkInfo()
                         }
-                        .setNegativeButton("Cancel", null)
-                        .show()
-                } else {
-                    windwardLat = location.latitude
-                    windwardLon = location.longitude
-                    headingToWindward = false // just rounded windward, now heading leeward
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            } else {
+                showMarkSourceDialog(null) { lat, lon ->
+                    windwardLat = lat
+                    windwardLon = lon
+                    headingToWindward = false
                     updateDirectionButton()
                     btnSetWindward.backgroundTintList =
                         ContextCompat.getColorStateList(this, android.R.color.holo_blue_dark)
                     updateMarkInfo()
                 }
-            } else {
-                textMarkInfo.text = "No GPS fix yet"
             }
         }
 
         // Set leeward mark
         btnSetLeeward.setOnClickListener {
-            val location = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            if (location != null) {
-                if (leewardLat != null) {
-                    androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("Update Leeward Mark?")
-                        .setMessage("Leeward mark is already set. Replace with current GPS position?")
-                        .setPositiveButton("Update") { _, _ ->
-                            leewardLat = location.latitude
-                            leewardLon = location.longitude
-                            headingToWindward = true // just rounded leeward, now heading windward
+            if (leewardLat != null) {
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Update Leeward Mark?")
+                    .setMessage("Leeward mark is already set. How do you want to update it?")
+                    .setPositiveButton("Update") { _, _ ->
+                        showMarkSourceDialog(leewardLat) { lat, lon ->
+                            leewardLat = lat
+                            leewardLon = lon
+                            headingToWindward = true
                             updateDirectionButton()
                             btnSetLeeward.backgroundTintList =
                                 ContextCompat.getColorStateList(this, android.R.color.holo_blue_dark)
                             updateMarkInfo()
                         }
-                        .setNegativeButton("Cancel", null)
-                        .show()
-                } else {
-                    leewardLat = location.latitude
-                    leewardLon = location.longitude
-                    headingToWindward = true // just rounded leeward, now heading windward
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            } else {
+                showMarkSourceDialog(null) { lat, lon ->
+                    leewardLat = lat
+                    leewardLon = lon
+                    headingToWindward = true
                     updateDirectionButton()
                     btnSetLeeward.backgroundTintList =
                         ContextCompat.getColorStateList(this, android.R.color.holo_blue_dark)
                     updateMarkInfo()
                 }
-            } else {
-                textMarkInfo.text = "No GPS fix yet"
             }
         }
 
@@ -260,6 +267,79 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 }
                 .show()
         }
+    }
+    private fun showManualCoordinateDialog(onLocationSelected: (Double, Double) -> Unit) {
+        val layout = android.widget.LinearLayout(this)
+        layout.orientation = android.widget.LinearLayout.VERTICAL
+        layout.setPadding(48, 16, 48, 0)
+
+        val latInput = android.widget.EditText(this)
+        latInput.hint = "Latitude (e.g. 49.288333)"
+        latInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+                android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+
+        val lonInput = android.widget.EditText(this)
+        lonInput.hint = "Longitude (e.g. -123.265000)"
+        lonInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+                android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+
+        layout.addView(latInput)
+        layout.addView(lonInput)
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Enter Coordinates")
+            .setMessage("Enter decimal degrees (negative for West/South)")
+            .setView(layout)
+            .setPositiveButton("Set") { _, _ ->
+                val lat = latInput.text.toString().toDoubleOrNull()
+                val lon = lonInput.text.toString().toDoubleOrNull()
+                if (lat != null && lon != null) {
+                    onLocationSelected(lat, lon)
+                } else {
+                    textMarkInfo.text = "Invalid coordinates"
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+    private fun showMarkSourceDialog(
+        existingLat: Double?,
+        onLocationSelected: (Double, Double) -> Unit
+    ) {
+        val location = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+
+        // Build options list dynamically
+        val options = mutableListOf<String>()
+        if (location != null) options.add("Use current GPS")
+        presetMarks.forEach { options.add(it.name) }
+        options.add("Enter coordinates manually")
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Select Mark Location")
+            .setItems(options.toTypedArray()) { _, which ->
+                var index = which
+                // Adjust index if current GPS option is present
+                if (location != null) {
+                    if (index == 0) {
+                        // Current GPS
+                        onLocationSelected(location.latitude, location.longitude)
+                        return@setItems
+                    }
+                    index-- // shift down for preset marks
+                }
+                if (index < presetMarks.size) {
+                    // Preset mark selected
+                    val mark = presetMarks[index]
+                    onLocationSelected(mark.lat, mark.lon)
+                } else {
+                    // Manual entry
+                    showManualCoordinateDialog(onLocationSelected)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
     private fun updateDirectionButton() {
         if (headingToWindward) {
@@ -474,29 +554,24 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
         }
     }
 
-    private fun bearingToMark(
-        currentLat: Double, currentLon: Double,
-        markLat: Double, markLon: Double
-    ): Float {
-        val lat1 = Math.toRadians(currentLat)
-        val lat2 = Math.toRadians(markLat)
-        val dLon = Math.toRadians(markLon - currentLon)
-        val y = Math.sin(dLon) * Math.cos(lat2)
-        val x = Math.cos(lat1) * Math.sin(lat2) -
-                Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon)
-        val bearing = Math.toDegrees(Math.atan2(y, x))
-        return ((bearing + 360) % 360).toFloat()
-    }
-
     private fun distanceToMark(
         currentLat: Double, currentLon: Double,
         markLat: Double, markLon: Double
-    ): Int {
+    ): String {
         val results = FloatArray(1)
         Location.distanceBetween(currentLat, currentLon, markLat, markLon, results)
-        return results[0].toInt()
+        val distanceNm = results[0] / 1852.0
+        return String.format("%.2f nm", distanceNm)
     }
 
+    private fun distanceToMarkMetres(
+        currentLat: Double, currentLon: Double,
+        markLat: Double, markLon: Double
+    ): Double {
+        val results = FloatArray(1)
+        Location.distanceBetween(currentLat, currentLon, markLat, markLon, results)
+        return results[0].toDouble()
+    }
     override fun onLocationChanged(location: Location) {
         val speedMs = location.speed
         val rawKnots = speedMs * 1.94384f
@@ -533,38 +608,39 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 if (deltaInt >= 0) 0xFF00CC66.toInt() else 0xFFCC3333.toInt()
             )
 
-            // VMG — use closest mark that has been set
+            // VMG — closing speed toward active mark
             val currentLat = location.latitude
             val currentLon = location.longitude
+            val currentTime = System.currentTimeMillis()
 
             val wLat = windwardLat
             val wLon = windwardLon
             val lLat = leewardLat
             val lLon = leewardLon
 
-            // Pick target mark based on user-set direction, not distance
+            // Pick target mark based on sailing direction
             val targetLat: Double?
             val targetLon: Double?
             when {
-                headingToWindward && windwardLat != null -> {
-                    targetLat = windwardLat; targetLon = windwardLon
+                headingToWindward && wLat != null -> {
+                    targetLat = wLat; targetLon = wLon
                     val dist = distanceToMark(currentLat, currentLon, targetLat!!, targetLon!!)
-                    activeMarkLabel = "▲ Windward ${dist}m"
+                    activeMarkLabel = "▲ Windward $dist"
                 }
-                !headingToWindward && leewardLat != null -> {
-                    targetLat = leewardLat; targetLon = leewardLon
+                !headingToWindward && lLat != null -> {
+                    targetLat = lLat; targetLon = lLon
                     val dist = distanceToMark(currentLat, currentLon, targetLat!!, targetLon!!)
-                    activeMarkLabel = "▼ Leeward ${dist}m"
+                    activeMarkLabel = "▼ Leeward $dist"
                 }
-                windwardLat != null -> {
-                    targetLat = windwardLat; targetLon = windwardLon
+                wLat != null -> {
+                    targetLat = wLat; targetLon = wLon
                     val dist = distanceToMark(currentLat, currentLon, targetLat!!, targetLon!!)
-                    activeMarkLabel = "▲ Windward ${dist}m"
+                    activeMarkLabel = "▲ Windward $dist"
                 }
-                leewardLat != null -> {
-                    targetLat = leewardLat; targetLon = leewardLon
+                lLat != null -> {
+                    targetLat = lLat; targetLon = lLon
                     val dist = distanceToMark(currentLat, currentLon, targetLat!!, targetLon!!)
-                    activeMarkLabel = "▼ Leeward ${dist}m"
+                    activeMarkLabel = "▼ Leeward $dist"
                 }
                 else -> {
                     targetLat = null; targetLon = null
@@ -573,26 +649,40 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
             }
 
             if (targetLat != null && targetLon != null) {
-                val bearingToTarget = bearingToMark(currentLat, currentLon, targetLat, targetLon)
-                var angleToMark = bearingToTarget - currentCourse
-                if (angleToMark > 180) angleToMark -= 360
-                if (angleToMark < -180) angleToMark += 360
-                val vmg = speedKnots * Math.cos(Math.toRadians(angleToMark.toDouble())).toFloat()
-                textVMG.text = String.format("%.1f", abs(vmg))
-                textVMG.setTextColor(
-                    if (vmg > 0) 0xFF00DDAA.toInt() else 0xFFCC3333.toInt()
-                )
+                val currentDistance = distanceToMarkMetres(
+                    currentLat, currentLon, targetLat, targetLon)
+
+                val prev = previousDistanceToMark
+                val timeDeltaSeconds = if (lastGpsUpdateTime > 0)
+                    (currentTime - lastGpsUpdateTime) / 1000.0 else null
+
+                if (prev != null && timeDeltaSeconds != null && timeDeltaSeconds > 0) {
+                    // Closing speed in metres per second → convert to knots
+                    val closingSpeedMs = (prev - currentDistance) / timeDeltaSeconds
+                    val closingSpeedKnots = closingSpeedMs * 1.94384
+
+                    textVMG.text = String.format("%.1f", Math.abs(closingSpeedKnots))
+                    textVMG.setTextColor(
+                        if (closingSpeedKnots > 0) 0xFF00DDAA.toInt() else 0xFFCC3333.toInt()
+                    )
+                }
+
+                previousDistanceToMark = currentDistance
+                lastGpsUpdateTime = currentTime
                 textMarkInfo.text = activeMarkLabel
                 textMarkInfo.setTextColor(0xFF00CCAA.toInt())
             } else {
                 textVMG.text = "--.-"
+                previousDistanceToMark = null
+                lastGpsUpdateTime = 0
                 updateMarkInfo()
             }
+
         }
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val alpha = 0.08f // lower = smoother but slower, higher = faster but noisier
+        val alpha = 0.08f
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> {
                 accelerometerValues[0] = alpha * event.values[0] + (1 - alpha) * accelerometerValues[0]
@@ -605,21 +695,30 @@ class MainActivity : AppCompatActivity(), LocationListener, SensorEventListener 
                 magnetometerValues[2] = alpha * event.values[2] + (1 - alpha) * magnetometerValues[2]
             }
         }
+
         val rotationMatrix = FloatArray(9)
+        val inclinationMatrix = FloatArray(9)
         val success = SensorManager.getRotationMatrix(
-            rotationMatrix, null, accelerometerValues, magnetometerValues)
+            rotationMatrix, inclinationMatrix, accelerometerValues, magnetometerValues)
+
         if (success) {
-            val orientation = FloatArray(3)
-            // Use remapCoordinateSystem for landscape orientation
             val remappedMatrix = FloatArray(9)
             SensorManager.remapCoordinateSystem(
                 rotationMatrix,
-                SensorManager.AXIS_Y,
-                SensorManager.AXIS_MINUS_X,
+                SensorManager.AXIS_X,
+                SensorManager.AXIS_MINUS_Z,
                 remappedMatrix
             )
+
+            val orientation = FloatArray(3)
             SensorManager.getOrientation(remappedMatrix, orientation)
-            currentHeading = ((Math.toDegrees(orientation[0].toDouble()) + 360) % 360).toFloat()
+
+            val rawHeading = ((Math.toDegrees(orientation[0].toDouble()) + 360) % 360).toFloat()
+            var headingDelta = rawHeading - currentHeading
+            if (headingDelta > 180) headingDelta -= 360
+            if (headingDelta < -180) headingDelta += 360
+            currentHeading = ((currentHeading + alpha * headingDelta) + 360) % 360
+
             textHeading.text = "${currentHeading.roundToInt()}°"
         }
     }
